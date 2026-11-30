@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { AlertCircle, ArrowLeft, Coffee, Eye, EyeOff, LockKeyhole } from "lucide-react";
+import { AlertCircle, ArrowLeft, Eye, EyeOff, LockKeyhole } from "lucide-react";
 import { verifyStaffPin } from "../../api/client";
 
 export default function StaffPinGate({ onAuthenticated, onNavigate }) {
@@ -50,8 +50,12 @@ export default function StaffPinGate({ onAuthenticated, onNavigate }) {
 
       <div className="mx-auto my-auto w-full max-w-md rounded-2xl border border-[#E6DDD0] bg-[#FFFDF9] p-7 shadow-[0_14px_34px_-18px_rgba(44,30,22,0.25)] sm:p-8">
         <div className="mb-6 flex flex-col items-center text-center">
-          <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-[#2C1E16] text-[#FAF7F2]">
-            <Coffee className="h-6 w-6 text-[#E6B38A]" strokeWidth={1.75} />
+          <div className="mb-3 flex h-12 w-12 items-center justify-center overflow-hidden rounded-full border border-[#E6DDD0] bg-[#FFFDF9] p-1.5 shadow-sm">
+            <img
+              src="/logo-kalaseduh.png"
+              alt="Logo Kala Seduh"
+              className="h-full w-full object-contain"
+            />
           </div>
           <h1 className="font-serif text-2xl font-semibold text-[#2C1E16]">
             Portal Operasional Kala Seduh

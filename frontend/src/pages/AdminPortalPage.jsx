@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import {
   ArrowLeft,
   BarChart3,
-  Coffee,
   LogOut,
   ReceiptText,
   ShieldCheck,
@@ -67,8 +66,12 @@ export default function AdminPortalPage({ onNavigate }) {
       <header className="sticky top-0 z-30 border-b border-[#E6DDD0] bg-[#FAF7F2]/95 backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#2C1E16] text-[#FAF7F2]">
-              <Coffee className="h-5 w-5 text-[#E6B38A]" strokeWidth={1.75} />
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#E6DDD0] bg-[#FFFDF9] p-1 shadow-sm">
+              <img
+                src="/logo-kalaseduh.png"
+                alt="Logo Kala Seduh"
+                className="h-full w-full object-contain"
+              />
             </div>
             <div>
               <div className="flex items-center gap-2">
@@ -117,11 +120,10 @@ export default function AdminPortalPage({ onNavigate }) {
             <button
               type="button"
               onClick={() => setActiveTab("analytics")}
-              className={`inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-semibold transition sm:text-sm cursor-pointer ${
-                activeTab === "analytics"
-                  ? "bg-[#2C1E16] text-[#FAF7F2] shadow-2xs"
-                  : "border border-[#DDD2C2] bg-[#FFFDF9] text-[#5A473C] hover:text-[#2C1E16]"
-              }`}
+              className={`inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-semibold transition sm:text-sm cursor-pointer ${activeTab === "analytics"
+                ? "bg-[#2C1E16] text-[#FAF7F2] shadow-2xs"
+                : "border border-[#DDD2C2] bg-[#FFFDF9] text-[#5A473C] hover:text-[#2C1E16]"
+                }`}
             >
               <BarChart3 className="h-4 w-4 text-[#E6B38A]" />
               <span>Dashboard Analitik &amp; AI</span>
@@ -131,11 +133,10 @@ export default function AdminPortalPage({ onNavigate }) {
           <button
             type="button"
             onClick={() => setActiveTab("cashier")}
-            className={`inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-semibold transition sm:text-sm cursor-pointer ${
-              activeTab === "cashier"
-                ? "bg-[#2C1E16] text-[#FAF7F2] shadow-2xs"
-                : "border border-[#DDD2C2] bg-[#FFFDF9] text-[#5A473C] hover:text-[#2C1E16]"
-            }`}
+            className={`inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-semibold transition sm:text-sm cursor-pointer ${activeTab === "cashier"
+              ? "bg-[#2C1E16] text-[#FAF7F2] shadow-2xs"
+              : "border border-[#DDD2C2] bg-[#FFFDF9] text-[#5A473C] hover:text-[#2C1E16]"
+              }`}
           >
             <ReceiptText className="h-4 w-4 text-[#B86B35]" />
             <span>Workspace Kasir</span>

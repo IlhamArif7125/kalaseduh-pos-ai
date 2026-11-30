@@ -1,4 +1,4 @@
-import { Coffee, Clock, ShoppingBag } from "lucide-react";
+import { Clock, ShoppingBag } from "lucide-react";
 import { formatRupiah, getEditorialContextBadge } from "../utils/formatters";
 
 export default function HeaderBar({
@@ -13,8 +13,12 @@ export default function HeaderBar({
     <header className="sticky top-0 z-30 border-b border-[#E6DDD0] bg-[#FAF7F2]/95 backdrop-blur-md">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3.5 py-3 sm:gap-3 sm:px-6 sm:py-3.5">
         <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#2C1E16] text-[#FAF7F2] shadow-sm sm:h-10 sm:w-10">
-            <Coffee className="h-4 w-4 sm:h-5 sm:w-5" strokeWidth={1.75} />
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#E6DDD0] bg-[#FFFDF9] p-1 shadow-sm sm:h-10 sm:w-10">
+            <img
+              src="/logo-kalaseduh.png"
+              alt="Logo Kala Seduh"
+              className="h-full w-full object-contain"
+            />
           </div>
           <div className="min-w-0">
             <h1 className="truncate font-serif text-lg font-semibold tracking-tight text-[#2C1E16] sm:text-2xl">
