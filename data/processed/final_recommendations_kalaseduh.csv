@@ -1,31 +1,31 @@
 rec_id,time_slot,day_type,rank_order,product_id,product_name,category,decay_score,promo_tagline,updated_at
-25,Dini Hari,Weekday,1,8,Dimsum Ayam Mentai,Camilan,0.3131,Temani malam panjang anda dengan gurihnya sajian dimsum mentai istimewa.,2026-11-30 04:19:49.409350+00:00
-26,Dini Hari,Weekday,2,4,Americano Iced,Kopi,0.3049,Segarkan malam hening anda melalui kepekatan rasa americano dingin berkualitas.,2026-11-30 04:19:49.409350+00:00
-27,Dini Hari,Weekday,3,5,Matcha Latte Iced,Non-Kopi,0.2875,Hadirkan ketenangan dini hari lewat lembutnya racikan matcha latte dingin.,2026-11-30 04:19:49.409350+00:00
-28,Dini Hari,Weekend,1,7,Donat Gula Salju (Isi 3),Pastry,0.366,Manisnya donat gula salju menemani waktu hening dini hari akhir pekan.,2026-11-30 04:19:49.409350+00:00
-29,Dini Hari,Weekend,2,8,Dimsum Ayam Mentai,Camilan,0.3431,Nikmati kelezatan dimsum mentai hangat di tengah sunyinya dini hari.,2026-11-30 04:19:49.409350+00:00
-30,Dini Hari,Weekend,3,6,Cokelat Klasik Dingin,Non-Kopi,0.132,Hangatkan sunyi dini hari bersama kelembutan rasa cokelat klasik yang menenangkan.,2026-11-30 04:19:49.409350+00:00
-19,Malam,Weekday,1,8,Dimsum Ayam Mentai,Camilan,0.2594,Tutup hari anda dengan kelezatan dimsum mentai hangat yang kaya rasa.,2026-11-30 04:19:49.409350+00:00
-20,Malam,Weekday,2,5,Matcha Latte Iced,Non-Kopi,0.1974,Relaksasi malam anda menjadi sempurna berkat kelembutan rasa matcha pilihan.,2026-11-30 04:19:49.409350+00:00
-21,Malam,Weekday,3,6,Cokelat Klasik Dingin,Non-Kopi,0.1804,Hangatkan malam tenang anda bersama pekatnya cokelat klasik yang begitu lembut.,2026-11-30 04:19:49.409350+00:00
-22,Malam,Weekend,1,8,Dimsum Ayam Mentai,Camilan,0.2466,Malam akhir pekan kian syahdu ditemani gurihnya dimsum ayam berbalut mentai.,2026-11-30 04:19:49.409350+00:00
-23,Malam,Weekend,2,5,Matcha Latte Iced,Non-Kopi,0.2125,Sempurnakan malam libur anda dengan kesegaran matcha latte yang menenangkan.,2026-11-30 04:19:49.409350+00:00
-24,Malam,Weekend,3,1,Roti Bakar Cokelat Keju,Roti,0.1679,Nikmati malam santai bersama roti bakar bertabur cokelat dan keju leleh.,2026-11-30 04:19:49.409350+00:00
-1,Pagi,Weekday,1,1,Roti Bakar Cokelat Keju,Roti,0.2243,Nikmati kehangatan pagi dengan lelehan cokelat dan keju pilihan di Kala Seduh.,2026-11-30 04:19:49.409350+00:00
-2,Pagi,Weekday,2,3,Kopi Susu Gula Aren,Kopi,0.2171,Awali hari penuh semangat bersama manisnya gula aren asli dan espresso pilihan.,2026-11-30 04:19:49.409350+00:00
-3,Pagi,Weekday,3,2,Croissant Butter Original,Pastry,0.1796,Aroma mentega gurih dalam tiap lapisan croissant renyah siap menemani pagi Anda.,2026-11-30 04:19:49.409350+00:00
-4,Pagi,Weekend,1,8,Dimsum Ayam Mentai,Camilan,0.2544,Dimsum lembut berbalut saus mentai gurih membangkitkan cerahnya akhir pekan anda.,2026-11-30 04:19:49.409350+00:00
-5,Pagi,Weekend,2,2,Croissant Butter Original,Pastry,0.2192,Awali akhir pekan dengan kelezatan croissant renyah berlapis mentega pilihan.,2026-11-30 04:19:49.409350+00:00
-6,Pagi,Weekend,3,5,Matcha Latte Iced,Non-Kopi,0.1583,Kesegaran matcha lembut berpadu sempurna untuk tenangkan hari libur Anda.,2026-11-30 04:19:49.409350+00:00
-7,Siang,Weekday,1,8,Dimsum Ayam Mentai,Camilan,0.3051,Sempurnakan waktu siang anda dengan gurihnya dimsum ayam berbalut saus mentai.,2026-11-30 04:19:49.409350+00:00
-8,Siang,Weekday,2,3,Kopi Susu Gula Aren,Kopi,0.2212,Temani siang produktif anda dengan manisnya gula aren dan kopi susu terbaik.,2026-11-30 04:19:49.409350+00:00
-9,Siang,Weekday,3,5,Matcha Latte Iced,Non-Kopi,0.1914,Segarkan siang hari anda lewat kelembutan rasa matcha dan susu segar pilihan.,2026-11-30 04:19:49.409350+00:00
-10,Siang,Weekend,1,3,Kopi Susu Gula Aren,Kopi,0.2197,Manis alami gula aren dan kopi susu meriahkan santai siang akhir pekan.,2026-11-30 04:19:49.409350+00:00
-11,Siang,Weekend,2,8,Dimsum Ayam Mentai,Camilan,0.216,Manjakan akhir pekan siang anda dengan gurih dan lembutnya dimsum mentai spesial.,2026-11-30 04:19:49.409350+00:00
-12,Siang,Weekend,3,5,Matcha Latte Iced,Non-Kopi,0.1895,Nikmati kesegaran matcha lembut yang menenangkan hari libur siang Anda.,2026-11-30 04:19:49.409350+00:00
-13,Sore,Weekday,1,8,Dimsum Ayam Mentai,Camilan,0.2695,Sore hari lebih berkesan ditemani gurihnya dimsum ayam saus mentai.,2026-11-30 04:19:49.409350+00:00
-14,Sore,Weekday,2,5,Matcha Latte Iced,Non-Kopi,0.207,Hadirkan kesejukan sore lewat secangkir matcha latte lembut khas Kala Seduh.,2026-11-30 04:19:49.409350+00:00
-15,Sore,Weekday,3,7,Donat Gula Salju (Isi 3),Pastry,0.1805,Manisnya taburan gula salju pada donat empuk hangatkan sore hari anda.,2026-11-30 04:19:49.409350+00:00
-16,Sore,Weekend,1,7,Donat Gula Salju (Isi 3),Pastry,0.2859,Nikmati senja akhir pekan bersama kelembutan donat tabur gula salju manis.,2026-11-30 04:19:49.409350+00:00
-17,Sore,Weekend,2,8,Dimsum Ayam Mentai,Camilan,0.2033,Sore santai akhir pekan makin lengkap dengan gurihnya dimsum mentai kami.,2026-11-30 04:19:49.409350+00:00
-18,Sore,Weekend,3,5,Matcha Latte Iced,Non-Kopi,0.1996,Senja akhir pekan terasa damai dalam tiap tegukan matcha latte dingin yang lembut.,2026-11-30 04:19:49.409350+00:00
+25,Dini Hari,Weekday,1,8,Dimsum Ayam Mentai,Camilan,0.3131,Temani waktu tenang dini hari dengan gurihnya dimsum mentai buatan artisan kami.,2026-11-30 05:08:17.808968+00:00
+26,Dini Hari,Weekday,2,4,Americano Iced,Kopi,0.3049,Kembalikan fokus dini hari lewat kesegaran murni secangkir americano dingin pilihan.,2026-11-30 05:08:17.808968+00:00
+27,Dini Hari,Weekday,3,5,Matcha Latte Iced,Non-Kopi,0.2875,Nikmati sunyinya dini hari bersama kelembutan rasa matcha latte dingin yang menenangkan.,2026-11-30 05:08:17.808968+00:00
+28,Dini Hari,Weekend,1,7,Donat Gula Salju (Isi 3),Pastry,0.366,Awali hari baru di dini hari dengan manisnya donat gula salju bertekstur empuk.,2026-11-30 05:08:17.808968+00:00
+29,Dini Hari,Weekend,2,8,Dimsum Ayam Mentai,Camilan,0.3431,Kelezatan dimsum ayam mentai siap menemani malam panjang menjelang pagi hari Anda.,2026-11-30 05:08:17.808968+00:00
+30,Dini Hari,Weekend,3,6,Cokelat Klasik Dingin,Non-Kopi,0.132,Hangatkan sunyinya dini hari dengan kelembutan rasa cokelat klasik dingin nan istimewa.,2026-11-30 05:08:17.808968+00:00
+19,Malam,Weekday,1,8,Dimsum Ayam Mentai,Camilan,0.2594,Sempurnakan malam hangat Anda dengan gurihnya sajian dimsum ayam bersaus mentai.,2026-11-30 05:08:17.808968+00:00
+20,Malam,Weekday,2,5,Matcha Latte Iced,Non-Kopi,0.1974,Temani malam panjang dengan kelembutan rasa matcha latte dingin yang menenangkan jiwa.,2026-11-30 05:08:17.808968+00:00
+21,Malam,Weekday,3,6,Cokelat Klasik Dingin,Non-Kopi,0.1804,Nikmati ketenangan malam lewat kepekatan cokelat klasik lembut yang tidak berlebihan manisnya.,2026-11-30 05:08:17.808968+00:00
+22,Malam,Weekend,1,8,Dimsum Ayam Mentai,Camilan,0.2466,Malam akhir pekan makin syahdu dengan kelezatan dimsum mentai hangat dari kami.,2026-11-30 05:08:17.808968+00:00
+23,Malam,Weekend,2,5,Matcha Latte Iced,Non-Kopi,0.2125,Rasakan kedamaian malam akhir pekan bersama kesegaran matcha latte spesial Kala Seduh.,2026-11-30 05:08:17.808968+00:00
+24,Malam,Weekend,3,1,Roti Bakar Cokelat Keju,Roti,0.1679,Tutup malam hari dengan kehangatan roti bakar cokelat keju penuh kenangan manis.,2026-11-30 05:08:17.808968+00:00
+1,Pagi,Weekday,1,1,Roti Bakar Cokelat Keju,Roti,0.2243,Nikmati kehangatan pagi dengan lelehan cokelat dan keju pilihan di Kala Seduh.,2026-11-30 05:08:17.808968+00:00
+2,Pagi,Weekday,2,3,Kopi Susu Gula Aren,Kopi,0.2171,Awali hari penuh semangat bersama manisnya gula aren asli dalam secangkir kopi.,2026-11-30 05:08:17.808968+00:00
+3,Pagi,Weekday,3,2,Croissant Butter Original,Pastry,0.1796,Sajikan kelembutan croissant mentega hangat untuk menemani indahnya pagi Anda hari ini.,2026-11-30 05:08:17.808968+00:00
+4,Pagi,Weekend,1,8,Dimsum Ayam Mentai,Camilan,0.2544,Manjakan akhir pekan anda dengan kelezatan dimsum ayam bersaus mentai yang menggugah.,2026-11-30 05:08:17.808968+00:00
+5,Pagi,Weekend,2,2,Croissant Butter Original,Pastry,0.2192,Nikmati kerenyahan pastry mentega klasik buatan tangan kami yang selalu dinanti.,2026-11-30 05:08:17.808968+00:00
+6,Pagi,Weekend,3,5,Matcha Latte Iced,Non-Kopi,0.1583,Segarkan hari liburmu lewat kelembutan rasa matcha latte dingin berkualitas tinggi.,2026-11-30 05:08:17.808968+00:00
+7,Siang,Weekday,1,8,Dimsum Ayam Mentai,Camilan,0.3051,Santap siang istimewa dengan gurihnya dimsum mentai hangat dari dapur Kala Seduh.,2026-11-30 05:08:17.808968+00:00
+8,Siang,Weekday,2,3,Kopi Susu Gula Aren,Kopi,0.2212,Temani produktivitas siang hari dengan harmoni rasa kopi susu gula aren yang pas.,2026-11-30 05:08:17.808968+00:00
+9,Siang,Weekday,3,5,Matcha Latte Iced,Non-Kopi,0.1914,Ketenangan siang hari terasa lebih sempurna ditemani segelas matcha latte dingin yang lembut.,2026-11-30 05:08:17.808968+00:00
+10,Siang,Weekend,1,3,Kopi Susu Gula Aren,Kopi,0.2197,Jadikan akhir pekan lebih bermakna dengan manisnya tegukan kopi susu gula aren kami.,2026-11-30 05:08:17.808968+00:00
+11,Siang,Weekend,2,8,Dimsum Ayam Mentai,Camilan,0.216,Camilan gurih mentai yang lumer di mulut siap meramaikan waktu santai akhir pekan.,2026-11-30 05:08:17.808968+00:00
+12,Siang,Weekend,3,5,Matcha Latte Iced,Non-Kopi,0.1895,Rasakan kesejukan autentik matcha latte penyejuk dahaga di siang hari yang cerah.,2026-11-30 05:08:17.808968+00:00
+13,Sore,Weekday,1,8,Dimsum Ayam Mentai,Camilan,0.2695,Hangatkan sore hari bersama sajian dimsum mentai lezat favorit di Kala Seduh.,2026-11-30 05:08:17.808968+00:00
+14,Sore,Weekday,2,5,Matcha Latte Iced,Non-Kopi,0.207,Nikmati sore yang tenang dengan kesegaran matcha latte dingin berpadu susu murni.,2026-11-30 05:08:17.808968+00:00
+15,Sore,Weekday,3,7,Donat Gula Salju (Isi 3),Pastry,0.1805,Manisnya donat gula salju lembut siap mencairkan suasana sore hari bersama sahabat.,2026-11-30 05:08:17.808968+00:00
+16,Sore,Weekend,1,7,Donat Gula Salju (Isi 3),Pastry,0.2859,Nikmati akhir pekan manis dengan kelembutan donat berselimut gula salju nan empuk.,2026-11-30 05:08:17.808968+00:00
+17,Sore,Weekend,2,8,Dimsum Ayam Mentai,Camilan,0.2033,Paduan gurih dan lembutnya dimsum mentai siap menyapa sore akhir pekan yang santai.,2026-11-30 05:08:17.808968+00:00
+18,Sore,Weekend,3,5,Matcha Latte Iced,Non-Kopi,0.1996,Akhiri sore indahmu dengan kesegaran matcha latte dingin racikan barista artisan kami.,2026-11-30 05:08:17.808968+00:00

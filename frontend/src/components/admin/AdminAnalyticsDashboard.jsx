@@ -369,24 +369,6 @@ export default function AdminAnalyticsDashboard({ staffPin, onAuthFailure }) {
               </p>
             </div>
           </div>
-
-          <button
-            type="button"
-            onClick={handleRefreshPipeline}
-            disabled={refreshingPipeline}
-            className="inline-flex items-center justify-center gap-2 rounded-full bg-[#2C1E16] px-4 py-2.5 text-xs font-semibold text-[#FAF7F2] shadow-sm transition hover:bg-[#3F2C21] disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
-          >
-            <RefreshCw
-              className={`h-4 w-4 text-[#E6B38A] ${
-                refreshingPipeline ? "animate-spin" : ""
-              }`}
-            />
-            <span>
-              {refreshingPipeline
-                ? "Memperbarui Menu & Promosi..."
-                : "Perbarui Menu Unggulan & Promosi"}
-            </span>
-          </button>
         </div>
 
         {pipelineError && (
@@ -469,11 +451,10 @@ export default function AdminAnalyticsDashboard({ staffPin, onAuthFailure }) {
                   </td>
                   <td className="px-3 py-2.5 text-center">
                     <span
-                      className={`inline-flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-bold tabular-nums ${
-                        rec.rank_order === 1
-                          ? "bg-[#2C1E16] text-[#FAF7F2]"
-                          : "bg-[#F3EDE3] text-[#2C1E16]"
-                      }`}
+                      className={`inline-flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-bold tabular-nums ${rec.rank_order === 1
+                        ? "bg-[#2C1E16] text-[#FAF7F2]"
+                        : "bg-[#F3EDE3] text-[#2C1E16]"
+                        }`}
                     >
                       {rec.rank_order}
                     </span>
