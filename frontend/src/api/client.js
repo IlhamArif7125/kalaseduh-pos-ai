@@ -2,25 +2,62 @@ const API_BASE_URL = (
   import.meta.env.VITE_API_URL || "http://127.0.0.1:8000"
 ).replace(/\/$/, "");
 
+function formatValidationEntry(entry) {
+  if (typeof entry === "string") return entry;
+  if (!entry || typeof entry !== "object") return String(entry || "");
+  const locList = Array.isArray(entry.loc)
+    ? entry.loc.filter((part) => part !== "body")
+    : [];
+  const fieldName = locList.length > 0 ? locList.join(".") : "";
+  const msg = entry.msg || entry.message || JSON.stringify(entry);
+  return fieldName ? `${fieldName}: ${msg}` : msg;
+}
+
+function extractApiErrorMessage(body, status) {
+  if (!body) return `Permintaan gagal dengan status ${status}.`;
+  if (typeof body === "string") return body;
+
+  const detail = body.detail ?? body.error ?? body.message;
+  if (typeof detail === "string" && detail.trim()) {
+    return detail;
+  }
+  if (Array.isArray(detail)) {
+    const messages = detail.map(formatValidationEntry).filter(Boolean);
+    if (messages.length > 0) return messages.join("; ");
+  }
+  if (detail && typeof detail === "object") {
+    if (typeof detail.message === "string" && detail.message.trim()) {
+      return detail.message;
+    }
+    if (typeof detail.msg === "string" && detail.msg.trim()) {
+      return detail.msg;
+    }
+    try {
+      return JSON.stringify(detail);
+    } catch {
+      return `Permintaan gagal dengan status ${status}.`;
+    }
+  }
+  return `Permintaan gagal dengan status ${status}.`;
+}
+
 async function requestJson(path, options = {}) {
+  const { headers: customHeaders = {}, ...restOptions } = options;
   const response = await fetch(`${API_BASE_URL}${path}`, {
+    ...restOptions,
     headers: {
       "Content-Type": "application/json",
-      ...(options.headers || {}),
+      ...customHeaders,
     },
-    ...options,
   });
 
   const contentType = response.headers.get("content-type") || "";
   const body = contentType.includes("application/json")
     ? await response.json()
-    : null;
+    : await response.text().catch(() => null);
 
   if (!response.ok) {
-    const message =
-      body?.detail ||
-      `Permintaan gagal dengan status ${response.status}.`;
-    throw new Error(message);
+    throw new Error(extractApiErrorMessage(body, response.status));
   }
 
   return body;
@@ -89,6 +126,33 @@ export function createAdminProduct(pin, payload) {
       "X-Staff-Pin": pin,
     },
     body: JSON.stringify(payload),
+  });
+}
+
+export function getAdminProducts(adminPin) {
+  return requestJson("/api/admin/products", {
+    headers: {
+      "X-Staff-Pin": adminPin,
+    },
+  });
+}
+
+export function updateAdminProduct(productId, payload, adminPin) {
+  return requestJson(`/api/admin/products/${productId}`, {
+    method: "PATCH",
+    headers: {
+      "X-Staff-Pin": adminPin,
+    },
+    body: JSON.stringify(payload),
+  });
+}
+
+export function deleteAdminProduct(productId, adminPin) {
+  return requestJson(`/api/admin/products/${productId}`, {
+    method: "DELETE",
+    headers: {
+      "X-Staff-Pin": adminPin,
+    },
   });
 }
 

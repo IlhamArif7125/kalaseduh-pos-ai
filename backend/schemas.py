@@ -28,6 +28,7 @@ class ProductOut(BaseModel):
     price: int
     short_desc: str
     image_url: Optional[str] = None
+    is_active: bool = True
 
 
 ProductItem = ProductOut
@@ -38,7 +39,7 @@ class CreateProductRequest(BaseModel):
     category: Literal["Kopi", "Non-Kopi", "Roti", "Pastry", "Camilan"]
     price: int = Field(..., ge=0)
     short_desc: str = Field(..., min_length=1, max_length=500)
-    image_url: Optional[str] = None
+    image_url: Optional[str] = Field(default=None, max_length=500_000)
 
     @field_validator("product_name", "short_desc")
     @classmethod
@@ -55,6 +56,41 @@ class CreateProductRequest(BaseModel):
             return None
         cleaned = v.strip()
         return cleaned or None
+
+
+class UpdateProductRequest(BaseModel):
+    product_name: Optional[str] = Field(default=None, min_length=1, max_length=120)
+    category: Optional[Literal["Kopi", "Non-Kopi", "Roti", "Pastry", "Camilan"]] = None
+    price: Optional[int] = Field(default=None, ge=0)
+    short_desc: Optional[str] = Field(default=None, min_length=1, max_length=500)
+    image_url: Optional[str] = Field(default=None, max_length=500_000)
+    is_active: Optional[bool] = None
+
+    @field_validator("product_name", "short_desc")
+    @classmethod
+    def strip_optional_text(cls, v: Optional[str]) -> Optional[str]:
+        if v is None:
+            return None
+        cleaned = v.strip()
+        if not cleaned:
+            raise ValueError("Field tidak boleh kosong")
+        return cleaned
+
+    @field_validator("image_url")
+    @classmethod
+    def normalize_optional_image_url(cls, v: Optional[str]) -> Optional[str]:
+        if v is None:
+            return None
+        cleaned = v.strip()
+        return cleaned or None
+
+
+class DeleteProductResponse(BaseModel):
+    product_id: int
+    deleted: bool
+    soft_deleted: bool
+    is_active: bool
+    message: str
 
 
 class RecommendationItemOut(BaseModel):

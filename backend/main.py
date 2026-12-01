@@ -8,7 +8,7 @@ from typing import Optional
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, status
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
 try:
@@ -18,6 +18,7 @@ try:
         AnalyticsResponse,
         CreateOrderRequest,
         CreateProductRequest,
+        DeleteProductResponse,
         FinalRecommendationRowOut,
         HealthResponse,
         OrderItemOut,
@@ -27,6 +28,7 @@ try:
         RecommendationsResponse,
         RefreshPipelineResponse,
         TimeSlotAggregationOut,
+        UpdateProductRequest,
         VerifyPinRequest,
         VerifyPinResponse,
     )
@@ -39,6 +41,7 @@ except ImportError:
         AnalyticsResponse,
         CreateOrderRequest,
         CreateProductRequest,
+        DeleteProductResponse,
         FinalRecommendationRowOut,
         HealthResponse,
         OrderItemOut,
@@ -48,6 +51,7 @@ except ImportError:
         RecommendationsResponse,
         RefreshPipelineResponse,
         TimeSlotAggregationOut,
+        UpdateProductRequest,
         VerifyPinRequest,
         VerifyPinResponse,
     )
@@ -207,26 +211,44 @@ def verify_pin(payload: VerifyPinRequest) -> VerifyPinResponse:
     return VerifyPinResponse(valid=True, role=role)  # type: ignore[arg-type]
 
 
+def _build_product_out(row: dict) -> ProductOut:
+    return ProductOut(
+        product_id=int(row["product_id"]),
+        product_name=row["product_name"],
+        category=row["category"],
+        price=int(row["price"]),
+        short_desc=row["short_desc"],
+        image_url=row.get("image_url"),
+        is_active=bool(row.get("is_active", True)),
+    )
+
+
 @app.get("/api/products", response_model=list[ProductOut])
 def list_products(db: Session = Depends(get_db)) -> list[ProductOut]:
     rows = db.execute(
         text("""
-            SELECT product_id, product_name, category, price, short_desc, image_url
+            SELECT product_id, product_name, category, price, short_desc, image_url, COALESCE(is_active, TRUE) AS is_active
             FROM schema_oltp.products
+            WHERE COALESCE(is_active, TRUE) = TRUE
             ORDER BY product_id ASC
         """)
     ).mappings().all()
-    return [
-        ProductOut(
-            product_id=int(r["product_id"]),
-            product_name=r["product_name"],
-            category=r["category"],
-            price=int(r["price"]),
-            short_desc=r["short_desc"],
-            image_url=r["image_url"],
-        )
-        for r in rows
-    ]
+    return [_build_product_out(dict(r)) for r in rows]
+
+
+@app.get("/api/admin/products", response_model=list[ProductOut])
+def list_admin_products(
+    _: str = Depends(require_admin_pin),
+    db: Session = Depends(get_db),
+) -> list[ProductOut]:
+    rows = db.execute(
+        text("""
+            SELECT product_id, product_name, category, price, short_desc, image_url, COALESCE(is_active, TRUE) AS is_active
+            FROM schema_oltp.products
+            ORDER BY COALESCE(is_active, TRUE) DESC, product_id ASC
+        """)
+    ).mappings().all()
+    return [_build_product_out(dict(r)) for r in rows]
 
 
 @app.post("/api/admin/products", response_model=ProductOut, status_code=status.HTTP_201_CREATED)
@@ -235,63 +257,244 @@ def create_admin_product(
     _: str = Depends(require_admin_pin),
     db: Session = Depends(get_db),
 ) -> ProductOut:
-    existing_skus = set(
-        db.execute(text("SELECT sku_code FROM schema_oltp.products")).scalars().all()
-    )
-    next_num = (
-        int(db.execute(text("SELECT COALESCE(MAX(product_id), 0) + 1 FROM schema_oltp.products")).scalar() or 1)
-    )
-    sku_code = f"KS-{next_num:02d}"
-    while sku_code in existing_skus:
-        next_num += 1
+    try:
+        db.execute(
+            text("""
+                SELECT setval(
+                    pg_get_serial_sequence('schema_oltp.products', 'product_id'),
+                    COALESCE((SELECT MAX(product_id) FROM schema_oltp.products), 1)
+                )
+            """)
+        )
+
+        existing_skus = set(
+            db.execute(text("SELECT sku_code FROM schema_oltp.products")).scalars().all()
+        )
+        next_num = (
+            int(db.execute(text("SELECT COALESCE(MAX(product_id), 0) + 1 FROM schema_oltp.products")).scalar() or 1)
+        )
         sku_code = f"KS-{next_num:02d}"
+        while sku_code in existing_skus:
+            next_num += 1
+            sku_code = f"KS-{next_num:02d}"
 
-    created_row = db.execute(
+        created_row = db.execute(
+            text("""
+                INSERT INTO schema_oltp.products
+                (product_name, category, price, stock, sku_code, short_desc, image_url, is_active)
+                VALUES (:product_name, :category, :price, 50, :sku_code, :short_desc, :image_url, TRUE)
+                RETURNING product_id, product_name, category, price, short_desc, image_url, is_active
+            """),
+            {
+                "product_name": payload.product_name,
+                "category": payload.category,
+                "price": payload.price,
+                "sku_code": sku_code,
+                "short_desc": payload.short_desc,
+                "image_url": payload.image_url,
+            },
+        ).mappings().first()
+        assert created_row is not None
+
+        db.execute(
+            text("""
+                INSERT INTO schema_dwh.dim_products (product_id, product_name, category, sku_code, unit_price)
+                VALUES (:product_id, :product_name, :category, :sku_code, :unit_price)
+                ON CONFLICT (product_id) DO UPDATE
+                SET product_name = EXCLUDED.product_name,
+                    category = EXCLUDED.category,
+                    sku_code = EXCLUDED.sku_code,
+                    unit_price = EXCLUDED.unit_price
+            """),
+            {
+                "product_id": int(created_row["product_id"]),
+                "product_name": created_row["product_name"],
+                "category": created_row["category"],
+                "sku_code": sku_code,
+                "unit_price": int(created_row["price"]),
+            },
+        )
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"Data menu duplikat atau melanggar batasan database: {exc.orig}",
+        )
+    except SQLAlchemyError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Gagal menyimpan menu ke database: {exc}",
+        )
+
+    return _build_product_out(dict(created_row))
+
+
+@app.patch("/api/admin/products/{product_id}", response_model=ProductOut)
+def update_admin_product(
+    product_id: int,
+    payload: UpdateProductRequest,
+    _: str = Depends(require_admin_pin),
+    db: Session = Depends(get_db),
+) -> ProductOut:
+    existing = db.execute(
         text("""
-            INSERT INTO schema_oltp.products
-            (product_name, category, price, stock, sku_code, short_desc, image_url)
-            VALUES (:product_name, :category, :price, 50, :sku_code, :short_desc, :image_url)
-            RETURNING product_id, product_name, category, price, short_desc, image_url
+            SELECT product_id, product_name, category, price, short_desc, image_url, COALESCE(is_active, TRUE) AS is_active, sku_code
+            FROM schema_oltp.products
+            WHERE product_id = :product_id
         """),
-        {
-            "product_name": payload.product_name,
-            "category": payload.category,
-            "price": payload.price,
-            "sku_code": sku_code,
-            "short_desc": payload.short_desc,
-            "image_url": payload.image_url,
-        },
+        {"product_id": product_id},
     ).mappings().first()
-    assert created_row is not None
+    if existing is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Menu dengan ID {product_id} tidak ditemukan.",
+        )
 
-    db.execute(
-        text("""
-            INSERT INTO schema_dwh.dim_products (product_id, product_name, category, sku_code, unit_price)
-            VALUES (:product_id, :product_name, :category, :sku_code, :unit_price)
-            ON CONFLICT (product_id) DO UPDATE
-            SET product_name = EXCLUDED.product_name,
-                category = EXCLUDED.category,
-                sku_code = EXCLUDED.sku_code,
-                unit_price = EXCLUDED.unit_price
-        """),
-        {
-            "product_id": int(created_row["product_id"]),
-            "product_name": created_row["product_name"],
-            "category": created_row["category"],
-            "sku_code": sku_code,
-            "unit_price": int(created_row["price"]),
-        },
+    fields_set = payload.model_fields_set
+    next_name = (
+        payload.product_name
+        if "product_name" in fields_set and payload.product_name is not None
+        else existing["product_name"]
     )
-    db.commit()
+    next_category = (
+        payload.category
+        if "category" in fields_set and payload.category is not None
+        else existing["category"]
+    )
+    next_price = (
+        payload.price
+        if "price" in fields_set and payload.price is not None
+        else int(existing["price"])
+    )
+    next_desc = (
+        payload.short_desc
+        if "short_desc" in fields_set and payload.short_desc is not None
+        else existing["short_desc"]
+    )
+    next_image_url = (
+        payload.image_url
+        if "image_url" in fields_set
+        else existing["image_url"]
+    )
+    next_is_active = (
+        payload.is_active
+        if "is_active" in fields_set and payload.is_active is not None
+        else bool(existing["is_active"])
+    )
 
-    return ProductOut(
-        product_id=int(created_row["product_id"]),
-        product_name=created_row["product_name"],
-        category=created_row["category"],
-        price=int(created_row["price"]),
-        short_desc=created_row["short_desc"],
-        image_url=created_row["image_url"],
+    try:
+        updated_row = db.execute(
+            text("""
+                UPDATE schema_oltp.products
+                SET product_name = :product_name,
+                    category = :category,
+                    price = :price,
+                    short_desc = :short_desc,
+                    image_url = :image_url,
+                    is_active = :is_active
+                WHERE product_id = :product_id
+                RETURNING product_id, product_name, category, price, short_desc, image_url, is_active
+            """),
+            {
+                "product_id": product_id,
+                "product_name": next_name,
+                "category": next_category,
+                "price": next_price,
+                "short_desc": next_desc,
+                "image_url": next_image_url,
+                "is_active": next_is_active,
+            },
+        ).mappings().first()
+        assert updated_row is not None
+
+        db.execute(
+            text("""
+                UPDATE schema_dwh.dim_products
+                SET product_name = :product_name,
+                    category = :category,
+                    unit_price = :unit_price
+                WHERE product_id = :product_id
+            """),
+            {
+                "product_id": product_id,
+                "product_name": next_name,
+                "category": next_category,
+                "unit_price": next_price,
+            },
+        )
+        db.commit()
+    except SQLAlchemyError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Gagal memperbarui menu di database: {exc}",
+        )
+
+    return _build_product_out(dict(updated_row))
+
+
+@app.delete("/api/admin/products/{product_id}", response_model=DeleteProductResponse)
+def delete_admin_product(
+    product_id: int,
+    _: str = Depends(require_admin_pin),
+    db: Session = Depends(get_db),
+) -> DeleteProductResponse:
+    existing = db.execute(
+        text("SELECT product_id, product_name FROM schema_oltp.products WHERE product_id = :product_id"),
+        {"product_id": product_id},
+    ).mappings().first()
+    if existing is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Menu dengan ID {product_id} tidak ditemukan.",
+        )
+
+    has_transactions = bool(
+        db.execute(
+            text("SELECT EXISTS(SELECT 1 FROM schema_oltp.order_items WHERE product_id = :product_id)"),
+            {"product_id": product_id},
+        ).scalar()
     )
+
+    try:
+        if has_transactions:
+            db.execute(
+                text("UPDATE schema_oltp.products SET is_active = FALSE WHERE product_id = :product_id"),
+                {"product_id": product_id},
+            )
+            db.commit()
+            return DeleteProductResponse(
+                product_id=product_id,
+                deleted=False,
+                soft_deleted=True,
+                is_active=False,
+                message=f'Menu "{existing["product_name"]}" dinonaktifkan demi menjaga integritas riwayat transaksi.',
+            )
+
+        db.execute(
+            text("DELETE FROM schema_dwh.dim_products WHERE product_id = :product_id"),
+            {"product_id": product_id},
+        )
+        db.execute(
+            text("DELETE FROM schema_oltp.products WHERE product_id = :product_id"),
+            {"product_id": product_id},
+        )
+        db.commit()
+        return DeleteProductResponse(
+            product_id=product_id,
+            deleted=True,
+            soft_deleted=False,
+            is_active=False,
+            message=f'Menu "{existing["product_name"]}" berhasil dihapus permanen.',
+        )
+    except SQLAlchemyError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Gagal menghapus menu dari database: {exc}",
+        )
 
 
 @app.get("/api/recommendations", response_model=RecommendationsResponse)
@@ -319,9 +522,10 @@ def create_order(payload: CreateOrderRequest, db: Session = Depends(get_db)) -> 
 
     product_rows = db.execute(
         text("""
-            SELECT product_id, product_name, price
+            SELECT product_id, product_name, category, price
             FROM schema_oltp.products
             WHERE product_id = ANY(:product_ids)
+              AND COALESCE(is_active, TRUE) = TRUE
         """),
         {"product_ids": ordered_product_ids},
     ).mappings().all()

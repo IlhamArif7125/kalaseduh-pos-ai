@@ -75,6 +75,7 @@ def get_recommendations(
             JOIN schema_oltp.products p ON p.product_id = fr.product_id
             WHERE fr.time_slot = :time_slot
               AND fr.day_type = :day_type
+              AND COALESCE(p.is_active, TRUE) = TRUE
             ORDER BY fr.rank_order ASC
             LIMIT :top_k
         """),
@@ -311,7 +312,12 @@ def run_refresh_pipeline(db: Session) -> dict:
         text("SELECT * FROM schema_datamart.dm_hourly_product_sales ORDER BY month_key, time_slot, day_type, product_id")
     ).mappings().all()
     product_rows = db.execute(
-        text("SELECT product_id, product_name, category, price, short_desc FROM schema_oltp.products ORDER BY product_id")
+        text("""
+            SELECT product_id, product_name, category, price, short_desc
+            FROM schema_oltp.products
+            WHERE COALESCE(is_active, TRUE) = TRUE
+            ORDER BY product_id
+        """)
     ).mappings().all()
 
     dm_raw = pd.DataFrame([dict(r) for r in dm_rows])

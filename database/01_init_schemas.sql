@@ -26,7 +26,8 @@ CREATE TABLE IF NOT EXISTS schema_oltp.products (
     stock           INTEGER NOT NULL DEFAULT 0 CHECK (stock >= 0),
     sku_code        VARCHAR(20) UNIQUE NOT NULL,
     short_desc      TEXT NOT NULL,
-    image_url       TEXT
+    image_url       TEXT,
+    is_active       BOOLEAN NOT NULL DEFAULT TRUE
 );
 
 CREATE TABLE IF NOT EXISTS schema_oltp.orders (

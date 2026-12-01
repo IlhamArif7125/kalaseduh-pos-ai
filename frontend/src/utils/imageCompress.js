@@ -1,4 +1,4 @@
-export function compressImageToDataUrl(file, maxWidth = 600, quality = 0.8) {
+export function compressImageToDataUrl(file, maxSize = 480, quality = 0.75) {
   return new Promise((resolve, reject) => {
     if (!file || !file.type?.startsWith("image/")) {
       reject(new Error("File yang dipilih harus berupa gambar."));
@@ -11,13 +11,11 @@ export function compressImageToDataUrl(file, maxWidth = 600, quality = 0.8) {
       const img = new Image();
       img.onerror = () => reject(new Error("Format gambar tidak didukung."));
       img.onload = () => {
-        let targetWidth = img.width || maxWidth;
-        let targetHeight = img.height || maxWidth;
-
-        if (targetWidth > maxWidth) {
-          targetHeight = Math.round((targetHeight * maxWidth) / targetWidth);
-          targetWidth = maxWidth;
-        }
+        const srcWidth = img.width || maxSize;
+        const srcHeight = img.height || maxSize;
+        const scale = Math.min(1, maxSize / srcWidth, maxSize / srcHeight);
+        const targetWidth = Math.max(1, Math.round(srcWidth * scale));
+        const targetHeight = Math.max(1, Math.round(srcHeight * scale));
 
         const canvas = document.createElement("canvas");
         canvas.width = targetWidth;
