@@ -25,7 +25,8 @@ CREATE TABLE IF NOT EXISTS schema_oltp.products (
     price           INTEGER NOT NULL CHECK (price >= 0),
     stock           INTEGER NOT NULL DEFAULT 0 CHECK (stock >= 0),
     sku_code        VARCHAR(20) UNIQUE NOT NULL,
-    short_desc      TEXT NOT NULL
+    short_desc      TEXT NOT NULL,
+    image_url       TEXT
 );
 
 CREATE TABLE IF NOT EXISTS schema_oltp.orders (
@@ -37,7 +38,7 @@ CREATE TABLE IF NOT EXISTS schema_oltp.orders (
     total_amount    INTEGER NOT NULL CHECK (total_amount >= 0),
     amount_paid     INTEGER CHECK (amount_paid >= 0),
     change_amount   INTEGER CHECK (change_amount >= 0),
-    status          VARCHAR(30) NOT NULL DEFAULT 'UNPAID' CHECK (status IN ('PAID', 'UNPAID')),
+    status          VARCHAR(30) NOT NULL DEFAULT 'UNPAID' CHECK (status IN ('PAID', 'UNPAID', 'CANCELLED')),
     created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     paid_at         TIMESTAMPTZ
 );

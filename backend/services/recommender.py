@@ -67,6 +67,7 @@ def get_recommendations(
                 fr.category,
                 p.price,
                 p.short_desc,
+                p.image_url,
                 fr.decay_score,
                 fr.promo_tagline,
                 fr.updated_at
@@ -91,6 +92,7 @@ def get_recommendations(
             "category": r["category"],
             "price": int(r["price"]),
             "short_desc": r["short_desc"],
+            "image_url": r["image_url"],
             "decay_score": float(r["decay_score"]),
             "promo_tagline": r["promo_tagline"],
             "updated_at": r["updated_at"],

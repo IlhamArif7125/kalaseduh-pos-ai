@@ -5,9 +5,11 @@ import {
   LogOut,
   ReceiptText,
   ShieldCheck,
+  Utensils,
 } from "lucide-react";
 import AdminAnalyticsDashboard from "../components/admin/AdminAnalyticsDashboard";
 import CashierWorkspace from "../components/admin/CashierWorkspace";
+import MenuManagementPanel from "../components/admin/MenuManagementPanel";
 import StaffPinGate from "../components/admin/StaffPinGate";
 
 const STAFF_AUTH_STORAGE_KEY = "kalaseduh_staff_auth";
@@ -31,6 +33,7 @@ export default function AdminPortalPage({ onNavigate }) {
   const [activeTab, setActiveTab] = useState(() =>
     auth?.role === "admin" ? "analytics" : "cashier"
   );
+  const [productsRefreshKey, setProductsRefreshKey] = useState(0);
 
   useEffect(() => {
     if (!auth) return;
@@ -115,28 +118,45 @@ export default function AdminPortalPage({ onNavigate }) {
           </div>
         </div>
 
-        <div className="mx-auto flex max-w-7xl gap-2 px-4 pb-3 sm:px-6">
+        <div className="mx-auto flex max-w-7xl flex-wrap gap-2 px-4 pb-3 sm:px-6">
           {isAdmin && (
             <button
               type="button"
               onClick={() => setActiveTab("analytics")}
-              className={`inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-semibold transition sm:text-sm cursor-pointer ${activeTab === "analytics"
-                ? "bg-[#2C1E16] text-[#FAF7F2] shadow-2xs"
-                : "border border-[#DDD2C2] bg-[#FFFDF9] text-[#5A473C] hover:text-[#2C1E16]"
-                }`}
+              className={`inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-semibold transition sm:text-sm cursor-pointer ${
+                activeTab === "analytics"
+                  ? "bg-[#2C1E16] text-[#FAF7F2] shadow-2xs"
+                  : "border border-[#DDD2C2] bg-[#FFFDF9] text-[#5A473C] hover:text-[#2C1E16]"
+              }`}
             >
               <BarChart3 className="h-4 w-4 text-[#E6B38A]" />
               <span>Dashboard Analitik &amp; AI</span>
             </button>
           )}
 
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={() => setActiveTab("menu")}
+              className={`inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-semibold transition sm:text-sm cursor-pointer ${
+                activeTab === "menu"
+                  ? "bg-[#2C1E16] text-[#FAF7F2] shadow-2xs"
+                  : "border border-[#DDD2C2] bg-[#FFFDF9] text-[#5A473C] hover:text-[#2C1E16]"
+              }`}
+            >
+              <Utensils className="h-4 w-4 text-[#B86B35]" />
+              <span>Manajemen Menu</span>
+            </button>
+          )}
+
           <button
             type="button"
             onClick={() => setActiveTab("cashier")}
-            className={`inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-semibold transition sm:text-sm cursor-pointer ${activeTab === "cashier"
-              ? "bg-[#2C1E16] text-[#FAF7F2] shadow-2xs"
-              : "border border-[#DDD2C2] bg-[#FFFDF9] text-[#5A473C] hover:text-[#2C1E16]"
-              }`}
+            className={`inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-semibold transition sm:text-sm cursor-pointer ${
+              activeTab === "cashier"
+                ? "bg-[#2C1E16] text-[#FAF7F2] shadow-2xs"
+                : "border border-[#DDD2C2] bg-[#FFFDF9] text-[#5A473C] hover:text-[#2C1E16]"
+            }`}
           >
             <ReceiptText className="h-4 w-4 text-[#B86B35]" />
             <span>Workspace Kasir</span>
@@ -148,10 +168,21 @@ export default function AdminPortalPage({ onNavigate }) {
         {isAdmin && activeTab === "analytics" ? (
           <AdminAnalyticsDashboard
             staffPin={auth.pin}
+            refreshKey={productsRefreshKey}
+            onAuthFailure={handleLogout}
+          />
+        ) : isAdmin && activeTab === "menu" ? (
+          <MenuManagementPanel
+            staffPin={auth.pin}
+            onProductCreated={() => setProductsRefreshKey((k) => k + 1)}
             onAuthFailure={handleLogout}
           />
         ) : (
-          <CashierWorkspace staffPin={auth.pin} onAuthFailure={handleLogout} />
+          <CashierWorkspace
+            staffPin={auth.pin}
+            refreshKey={productsRefreshKey}
+            onAuthFailure={handleLogout}
+          />
         )}
       </main>
     </div>

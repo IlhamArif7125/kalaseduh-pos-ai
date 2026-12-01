@@ -127,7 +127,11 @@ export default function MenuCatalog({
                 <div>
                   <div className="relative h-28 w-full overflow-hidden bg-[#F3EDE3] sm:h-40 md:h-44">
                     <img
-                      src={getMenuImageUrl(prod.product_name, prod.category)}
+                      src={getMenuImageUrl(
+                        prod.product_name,
+                        prod.category,
+                        prod.image_url
+                      )}
                       alt={prod.product_name}
                       loading="lazy"
                       onError={(e) => handleMenuImageError(e, prod.category)}

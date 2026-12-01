@@ -17,6 +17,7 @@ try:
         AnalyticsKPI,
         AnalyticsResponse,
         CreateOrderRequest,
+        CreateProductRequest,
         FinalRecommendationRowOut,
         HealthResponse,
         OrderItemOut,
@@ -37,6 +38,7 @@ except ImportError:
         AnalyticsKPI,
         AnalyticsResponse,
         CreateOrderRequest,
+        CreateProductRequest,
         FinalRecommendationRowOut,
         HealthResponse,
         OrderItemOut,
@@ -209,7 +211,7 @@ def verify_pin(payload: VerifyPinRequest) -> VerifyPinResponse:
 def list_products(db: Session = Depends(get_db)) -> list[ProductOut]:
     rows = db.execute(
         text("""
-            SELECT product_id, product_name, category, price, short_desc
+            SELECT product_id, product_name, category, price, short_desc, image_url
             FROM schema_oltp.products
             ORDER BY product_id ASC
         """)
@@ -221,9 +223,75 @@ def list_products(db: Session = Depends(get_db)) -> list[ProductOut]:
             category=r["category"],
             price=int(r["price"]),
             short_desc=r["short_desc"],
+            image_url=r["image_url"],
         )
         for r in rows
     ]
+
+
+@app.post("/api/admin/products", response_model=ProductOut, status_code=status.HTTP_201_CREATED)
+def create_admin_product(
+    payload: CreateProductRequest,
+    _: str = Depends(require_admin_pin),
+    db: Session = Depends(get_db),
+) -> ProductOut:
+    existing_skus = set(
+        db.execute(text("SELECT sku_code FROM schema_oltp.products")).scalars().all()
+    )
+    next_num = (
+        int(db.execute(text("SELECT COALESCE(MAX(product_id), 0) + 1 FROM schema_oltp.products")).scalar() or 1)
+    )
+    sku_code = f"KS-{next_num:02d}"
+    while sku_code in existing_skus:
+        next_num += 1
+        sku_code = f"KS-{next_num:02d}"
+
+    created_row = db.execute(
+        text("""
+            INSERT INTO schema_oltp.products
+            (product_name, category, price, stock, sku_code, short_desc, image_url)
+            VALUES (:product_name, :category, :price, 50, :sku_code, :short_desc, :image_url)
+            RETURNING product_id, product_name, category, price, short_desc, image_url
+        """),
+        {
+            "product_name": payload.product_name,
+            "category": payload.category,
+            "price": payload.price,
+            "sku_code": sku_code,
+            "short_desc": payload.short_desc,
+            "image_url": payload.image_url,
+        },
+    ).mappings().first()
+    assert created_row is not None
+
+    db.execute(
+        text("""
+            INSERT INTO schema_dwh.dim_products (product_id, product_name, category, sku_code, unit_price)
+            VALUES (:product_id, :product_name, :category, :sku_code, :unit_price)
+            ON CONFLICT (product_id) DO UPDATE
+            SET product_name = EXCLUDED.product_name,
+                category = EXCLUDED.category,
+                sku_code = EXCLUDED.sku_code,
+                unit_price = EXCLUDED.unit_price
+        """),
+        {
+            "product_id": int(created_row["product_id"]),
+            "product_name": created_row["product_name"],
+            "category": created_row["category"],
+            "sku_code": sku_code,
+            "unit_price": int(created_row["price"]),
+        },
+    )
+    db.commit()
+
+    return ProductOut(
+        product_id=int(created_row["product_id"]),
+        product_name=created_row["product_name"],
+        category=created_row["category"],
+        price=int(created_row["price"]),
+        short_desc=created_row["short_desc"],
+        image_url=created_row["image_url"],
+    )
 
 
 @app.get("/api/recommendations", response_model=RecommendationsResponse)
@@ -405,10 +473,10 @@ def list_staff_orders(
     where_clause = ""
     if status_filter is not None:
         normalized_status = status_filter.strip().upper()
-        if normalized_status not in ("PAID", "UNPAID"):
+        if normalized_status not in ("PAID", "UNPAID", "CANCELLED"):
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Parameter status harus 'PAID' atau 'UNPAID'.",
+                detail="Parameter status harus 'PAID', 'UNPAID', atau 'CANCELLED'.",
             )
         where_clause = "WHERE status = :status_filter"
         params["status_filter"] = normalized_status
@@ -418,7 +486,7 @@ def list_staff_orders(
             SELECT order_id, order_code, customer_name, table_note, payment_method, total_amount, amount_paid, change_amount, status, created_at, paid_at
             FROM schema_oltp.orders
             {where_clause}
-            ORDER BY CASE WHEN status = 'UNPAID' THEN 0 ELSE 1 END, created_at DESC, order_id DESC
+            ORDER BY CASE WHEN status = 'UNPAID' THEN 0 WHEN status = 'PAID' THEN 1 ELSE 2 END, created_at DESC, order_id DESC
             LIMIT :limit
         """),
         params,
@@ -439,13 +507,18 @@ def confirm_order_payment(
     db: Session = Depends(get_db),
 ) -> OrderOut:
     existing = db.execute(
-        text("SELECT order_id FROM schema_oltp.orders WHERE order_id = :order_id"),
+        text("SELECT order_id, status FROM schema_oltp.orders WHERE order_id = :order_id"),
         {"order_id": order_id},
-    ).first()
+    ).mappings().first()
     if existing is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Pesanan dengan ID {order_id} tidak ditemukan.",
+        )
+    if existing["status"] == "CANCELLED":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Pesanan yang sudah dibatalkan tidak dapat dikonfirmasi lunas.",
         )
 
     updated_order = db.execute(
@@ -453,6 +526,43 @@ def confirm_order_payment(
             UPDATE schema_oltp.orders
             SET status = 'PAID',
                 paid_at = COALESCE(paid_at, NOW())
+            WHERE order_id = :order_id
+            RETURNING order_id, order_code, customer_name, table_note, payment_method, total_amount, amount_paid, change_amount, status, created_at, paid_at
+        """),
+        {"order_id": order_id},
+    ).mappings().first()
+    db.commit()
+
+    assert updated_order is not None
+    items_map = _fetch_order_items_map(db, [order_id])
+    return _build_order_out(dict(updated_order), items_map.get(order_id, []))
+
+
+@app.patch("/api/staff/orders/{order_id}/cancel", response_model=OrderOut)
+def cancel_staff_order(
+    order_id: int,
+    _: str = Depends(require_staff_pin),
+    db: Session = Depends(get_db),
+) -> OrderOut:
+    existing = db.execute(
+        text("SELECT order_id, status FROM schema_oltp.orders WHERE order_id = :order_id"),
+        {"order_id": order_id},
+    ).mappings().first()
+    if existing is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Pesanan dengan ID {order_id} tidak ditemukan.",
+        )
+    if existing["status"] != "UNPAID":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Hanya pesanan berstatus UNPAID yang dapat dibatalkan.",
+        )
+
+    updated_order = db.execute(
+        text("""
+            UPDATE schema_oltp.orders
+            SET status = 'CANCELLED'
             WHERE order_id = :order_id
             RETURNING order_id, order_code, customer_name, table_note, payment_method, total_amount, amount_paid, change_amount, status, created_at, paid_at
         """),

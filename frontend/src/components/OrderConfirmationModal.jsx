@@ -1,13 +1,19 @@
 import { useEffect, useState } from "react";
 import {
+  AlertTriangle,
   CheckCircle2,
   Clock,
   FileDown,
   RefreshCw,
   X,
+  XCircle,
 } from "lucide-react";
 import { fetchOrderByCode } from "../api/client";
-import { formatRupiah, formatWibDateTime } from "../utils/formatters";
+import {
+  formatRupiah,
+  formatWibDateTime,
+  getPaymentCountdownInfo,
+} from "../utils/formatters";
 import { downloadReceiptPdf } from "../utils/receiptPdf";
 
 export default function OrderConfirmationModal({
@@ -16,6 +22,7 @@ export default function OrderConfirmationModal({
   onClose,
 }) {
   const [polling, setPolling] = useState(false);
+  const [nowMs, setNowMs] = useState(() => Date.now());
 
   useEffect(() => {
     if (!order || order.status !== "UNPAID") return undefined;
@@ -37,15 +44,25 @@ export default function OrderConfirmationModal({
       }
     }, 5000);
 
+    const tickId = setInterval(() => {
+      setNowMs(Date.now());
+    }, 1000);
+
     return () => {
       cancelled = true;
       clearInterval(intervalId);
+      clearInterval(tickId);
     };
   }, [order, onOrderUpdated]);
 
   if (!order) return null;
 
   const isPaid = order.status === "PAID";
+  const isCancelled = order.status === "CANCELLED";
+  const isUnpaid = order.status === "UNPAID";
+  const countdown = isUnpaid
+    ? getPaymentCountdownInfo(order.created_at, nowMs)
+    : null;
 
   return (
     <div
@@ -79,25 +96,40 @@ export default function OrderConfirmationModal({
             className={`flex items-start gap-3 rounded-xl border p-4 ${
               isPaid
                 ? "border-[#A9CBB4] bg-[#ECF5EE] text-[#23663D]"
+                : isCancelled
+                ? "border-[#E0B5AE] bg-[#F7E4E1] text-[#8D2F23]"
                 : "border-[#E3C193] bg-[#FCF1E2] text-[#9A4F1B]"
             }`}
           >
             {isPaid ? (
               <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" />
+            ) : isCancelled ? (
+              <XCircle className="mt-0.5 h-5 w-5 shrink-0" />
+            ) : countdown?.isExpired ? (
+              <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" />
             ) : (
               <Clock className="mt-0.5 h-5 w-5 shrink-0" />
             )}
+
             <div className="flex-1">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-sm font-bold tracking-wide uppercase">
-                  {isPaid ? "LUNAS" : "MENUNGGU PEMBAYARAN DI KASIR"}
+                  {isPaid
+                    ? "LUNAS"
+                    : isCancelled
+                    ? "DIBATALKAN"
+                    : "MENUNGGU PEMBAYARAN DI KASIR"}
                 </span>
-                {!isPaid && (
+                {isUnpaid && (
                   <span className="inline-flex items-center gap-1 text-[11px] font-medium">
                     <RefreshCw
                       className={`h-3 w-3 ${polling ? "animate-spin" : ""}`}
                     />
-                    <span>Pembaruan otomatis 5 detik</span>
+                    <span>
+                      {countdown?.isExpired
+                        ? "Kedaluwarsa (>15 menit)"
+                        : `Batas bayar ${countdown?.formatted}`}
+                    </span>
                   </span>
                 )}
               </div>
@@ -108,7 +140,9 @@ export default function OrderConfirmationModal({
                         ? ` pada ${formatWibDateTime(order.paid_at)}`
                         : ""
                     }. Pesanan Anda segera disiapkan.`
-                  : "Silakan lakukan pembayaran tunai di meja kasir dengan menyebutkan kode pesanan di atas. Status akan berubah menjadi LUNAS secara otomatis."}
+                  : isCancelled
+                  ? "Pesanan ini telah dibatalkan oleh staf/kasir dan tidak diproses lebih lanjut. Silakan buat pesanan baru apabila ingin memesan kembali."
+                  : "Silakan lakukan pembayaran tunai di meja kasir dalam batas waktu 15 menit dengan menyebutkan kode pesanan di atas. Status akan berubah menjadi LUNAS secara otomatis."}
               </p>
             </div>
           </div>
@@ -175,6 +209,8 @@ export default function OrderConfirmationModal({
           <p className="text-center text-xs text-[#6E5A4F]">
             {isPaid
               ? "Pembayaran telah lunas. Anda dapat mengunduh file struk PDF resmi melalui tombol di bawah."
+              : isCancelled
+              ? "Pesanan dibatalkan tidak memiliki struk pembayaran lunas."
               : "Tombol unduh file struk PDF akan tersedia otomatis setelah pembayaran tunai dikonfirmasi lunas oleh kasir."}
           </p>
 

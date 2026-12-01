@@ -27,6 +27,34 @@ class ProductOut(BaseModel):
     category: str
     price: int
     short_desc: str
+    image_url: Optional[str] = None
+
+
+ProductItem = ProductOut
+
+
+class CreateProductRequest(BaseModel):
+    product_name: str = Field(..., min_length=1, max_length=120)
+    category: Literal["Kopi", "Non-Kopi", "Roti", "Pastry", "Camilan"]
+    price: int = Field(..., ge=0)
+    short_desc: str = Field(..., min_length=1, max_length=500)
+    image_url: Optional[str] = None
+
+    @field_validator("product_name", "short_desc")
+    @classmethod
+    def strip_required_text(cls, v: str) -> str:
+        cleaned = v.strip()
+        if not cleaned:
+            raise ValueError("Field tidak boleh kosong")
+        return cleaned
+
+    @field_validator("image_url")
+    @classmethod
+    def normalize_image_url(cls, v: Optional[str]) -> Optional[str]:
+        if v is None:
+            return None
+        cleaned = v.strip()
+        return cleaned or None
 
 
 class RecommendationItemOut(BaseModel):
@@ -39,9 +67,13 @@ class RecommendationItemOut(BaseModel):
     category: str
     price: int
     short_desc: str
+    image_url: Optional[str] = None
     decay_score: float
     promo_tagline: str
     updated_at: datetime
+
+
+RecommendationItem = RecommendationItemOut
 
 
 class RecommendationsResponse(BaseModel):

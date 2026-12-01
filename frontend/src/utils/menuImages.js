@@ -24,7 +24,11 @@ const CATEGORY_IMAGE_MAP = {
   camilan: "/menu/dimsum-ayam-mentai.jpg",
 };
 
-export function getMenuImageUrl(productName, category) {
+export function getMenuImageUrl(productName, category, imageUrl = null) {
+  if (typeof imageUrl === "string" && imageUrl.trim()) {
+    return imageUrl.trim();
+  }
+
   const nameKey = (productName || "").trim().toLowerCase();
   if (PRODUCT_IMAGE_MAP[nameKey]) {
     return PRODUCT_IMAGE_MAP[nameKey];

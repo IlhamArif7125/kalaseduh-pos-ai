@@ -10,7 +10,11 @@ import HeaderBar from "../components/HeaderBar";
 import MenuCatalog from "../components/MenuCatalog";
 import OrderConfirmationModal from "../components/OrderConfirmationModal";
 import RecommendationSection from "../components/RecommendationSection";
-import { formatRupiah } from "../utils/formatters";
+import {
+  formatRupiah,
+  getCurrentWibTimeInput,
+  mapHourToTimeSlot,
+} from "../utils/formatters";
 
 export default function CustomerOrderPage() {
   const [tableInput, setTableInput] = useState("");
@@ -19,6 +23,10 @@ export default function CustomerOrderPage() {
   const [recommendations, setRecommendations] = useState([]);
   const [recLoading, setRecLoading] = useState(true);
   const [recError, setRecError] = useState("");
+
+  const [simMode, setSimMode] = useState(false);
+  const [simTime, setSimTime] = useState(() => getCurrentWibTimeInput());
+  const [simDayType, setSimDayType] = useState("Weekday");
 
   const [products, setProducts] = useState([]);
   const [productsLoading, setProductsLoading] = useState(true);
@@ -33,6 +41,45 @@ export default function CustomerOrderPage() {
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
   const [activeOrder, setActiveOrder] = useState(null);
+
+  const loadRecommendations = useCallback(
+    async ({ simulated = false, timeStr = null, dayType = null } = {}) => {
+      setRecLoading(true);
+      try {
+        let data;
+        if (simulated && timeStr) {
+          const [hhStr] = timeStr.split(":");
+          const mappedSlot = mapHourToTimeSlot(Number(hhStr));
+          data = await fetchRecommendations(mappedSlot, dayType);
+          setRecMeta({
+            time_slot: data.time_slot,
+            day_type: data.day_type,
+            current_hour_wib: data.current_hour_wib,
+            current_time_wib: data.current_time_wib,
+            is_simulated: true,
+            simulated_time: timeStr,
+          });
+        } else {
+          data = await fetchRecommendations();
+          setRecMeta({
+            time_slot: data.time_slot,
+            day_type: data.day_type,
+            current_hour_wib: data.current_hour_wib,
+            current_time_wib: data.current_time_wib,
+            is_simulated: false,
+            simulated_time: null,
+          });
+        }
+        setRecommendations(data.recommendations || []);
+        setRecError("");
+      } catch (err) {
+        setRecError(err?.message || "Terjadi kesalahan jaringan.");
+      } finally {
+        setRecLoading(false);
+      }
+    },
+    []
+  );
 
   useEffect(() => {
     let active = true;
@@ -54,7 +101,11 @@ export default function CustomerOrderPage() {
           day_type: recRes.value.day_type,
           current_hour_wib: recRes.value.current_hour_wib,
           current_time_wib: recRes.value.current_time_wib,
+          is_simulated: false,
+          simulated_time: null,
         });
+        setSimTime(getCurrentWibTimeInput(recRes.value.current_time_wib));
+        setSimDayType(recRes.value.day_type || "Weekday");
         setRecommendations(recRes.value.recommendations || []);
         setRecError("");
       } else {
@@ -78,6 +129,50 @@ export default function CustomerOrderPage() {
       active = false;
     };
   }, []);
+
+  const handleSwitchToRealTime = useCallback(() => {
+    setSimMode(false);
+    loadRecommendations({ simulated: false });
+  }, [loadRecommendations]);
+
+  const handleSwitchToSimulation = useCallback(() => {
+    const initialTime = simTime || getCurrentWibTimeInput();
+    const initialDay = simDayType || recMeta?.day_type || "Weekday";
+    setSimMode(true);
+    setSimTime(initialTime);
+    setSimDayType(initialDay);
+    loadRecommendations({
+      simulated: true,
+      timeStr: initialTime,
+      dayType: initialDay,
+    });
+  }, [simTime, simDayType, recMeta, loadRecommendations]);
+
+  const handleChangeSimTime = useCallback(
+    (nextTime) => {
+      setSimTime(nextTime);
+      if (nextTime) {
+        loadRecommendations({
+          simulated: true,
+          timeStr: nextTime,
+          dayType: simDayType,
+        });
+      }
+    },
+    [simDayType, loadRecommendations]
+  );
+
+  const handleChangeSimDayType = useCallback(
+    (nextDayType) => {
+      setSimDayType(nextDayType);
+      loadRecommendations({
+        simulated: true,
+        timeStr: simTime || getCurrentWibTimeInput(),
+        dayType: nextDayType,
+      });
+    },
+    [simTime, loadRecommendations]
+  );
 
   const cartQtyMap = useMemo(() => {
     const map = {};
@@ -169,6 +264,13 @@ export default function CustomerOrderPage() {
           cartQtyMap={cartQtyMap}
           onAddItem={handleAddItem}
           onUpdateQty={handleUpdateQty}
+          simMode={simMode}
+          simTime={simTime}
+          simDayType={simDayType}
+          onSwitchToRealTime={handleSwitchToRealTime}
+          onSwitchToSimulation={handleSwitchToSimulation}
+          onChangeSimTime={handleChangeSimTime}
+          onChangeSimDayType={handleChangeSimDayType}
         />
 
         <MenuCatalog

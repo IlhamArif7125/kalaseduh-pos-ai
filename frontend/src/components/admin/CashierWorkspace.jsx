@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   AlertCircle,
+  AlertTriangle,
   Banknote,
   CheckCircle2,
   ClipboardList,
@@ -14,8 +15,10 @@ import {
   Search,
   Trash2,
   X,
+  XCircle,
 } from "lucide-react";
 import {
+  cancelStaffOrder,
   confirmStaffOrder,
   createOrder,
   fetchProducts,
@@ -25,13 +28,18 @@ import {
   formatRupiah,
   formatTableForOrder,
   formatWibDateTime,
+  getPaymentCountdownInfo,
 } from "../../utils/formatters";
 import { getMenuImageUrl, handleMenuImageError } from "../../utils/menuImages";
 import { downloadReceiptPdf } from "../../utils/receiptPdf";
 
 const CATEGORIES = ["Semua", "Kopi", "Non-Kopi", "Roti", "Pastry", "Camilan"];
 
-export default function CashierWorkspace({ staffPin, onAuthFailure }) {
+export default function CashierWorkspace({
+  staffPin,
+  refreshKey = 0,
+  onAuthFailure,
+}) {
   const [activeSubTab, setActiveSubTab] = useState("pos");
 
   // Catalog & Walk-in POS state
@@ -54,6 +62,8 @@ export default function CashierWorkspace({ staffPin, onAuthFailure }) {
   const [ordersError, setOrdersError] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [confirmingId, setConfirmingId] = useState(null);
+  const [cancellingId, setCancellingId] = useState(null);
+  const [nowMs, setNowMs] = useState(() => Date.now());
 
   const loadOrders = useCallback(
     async (silent = false) => {
@@ -94,7 +104,15 @@ export default function CashierWorkspace({ staffPin, onAuthFailure }) {
       active = false;
       clearInterval(timer);
     };
-  }, [loadOrders]);
+  }, [loadOrders, refreshKey]);
+
+  useEffect(() => {
+    if (activeSubTab !== "queue") return undefined;
+    const tickId = setInterval(() => {
+      setNowMs(Date.now());
+    }, 1000);
+    return () => clearInterval(tickId);
+  }, [activeSubTab]);
 
   const posQtyMap = useMemo(() => {
     const map = {};
@@ -233,12 +251,30 @@ export default function CashierWorkspace({ staffPin, onAuthFailure }) {
     }
   };
 
+  const handleCancelOrder = async (orderId) => {
+    setCancellingId(orderId);
+    try {
+      const updated = await cancelStaffOrder(staffPin, orderId);
+      setOrders((prev) =>
+        prev.map((o) => (o.order_id === orderId ? updated : o))
+      );
+    } catch (err) {
+      setOrdersError(err?.message || "Gagal membatalkan pesanan.");
+    } finally {
+      setCancellingId(null);
+    }
+  };
+
   const unpaidCount = useMemo(
     () => orders.filter((o) => o.status === "UNPAID").length,
     [orders]
   );
   const paidCount = useMemo(
     () => orders.filter((o) => o.status === "PAID").length,
+    [orders]
+  );
+  const cancelledCount = useMemo(
+    () => orders.filter((o) => o.status === "CANCELLED").length,
     [orders]
   );
 
@@ -248,6 +284,9 @@ export default function CashierWorkspace({ staffPin, onAuthFailure }) {
     }
     if (statusFilter === "PAID") {
       return orders.filter((o) => o.status === "PAID");
+    }
+    if (statusFilter === "CANCELLED") {
+      return orders.filter((o) => o.status === "CANCELLED");
     }
     return orders;
   }, [orders, statusFilter]);
@@ -363,7 +402,8 @@ export default function CashierWorkspace({ staffPin, onAuthFailure }) {
                         <img
                           src={getMenuImageUrl(
                             prod.product_name,
-                            prod.category
+                            prod.category,
+                            prod.image_url
                           )}
                           alt={prod.product_name}
                           loading="lazy"
@@ -785,6 +825,7 @@ export default function CashierWorkspace({ staffPin, onAuthFailure }) {
               { key: "ALL", label: `Semua (${orders.length})` },
               { key: "UNPAID", label: `Menunggu Tunai (${unpaidCount})` },
               { key: "PAID", label: `Lunas (${paidCount})` },
+              { key: "CANCELLED", label: `Dibatalkan (${cancelledCount})` },
             ].map((tab) => (
               <button
                 key={tab.key}
@@ -826,13 +867,21 @@ export default function CashierWorkspace({ staffPin, onAuthFailure }) {
               {visibleOrders.map((order) => {
                 const isUnpaid = order.status === "UNPAID";
                 const isPaid = order.status === "PAID";
+                const isCancelled = order.status === "CANCELLED";
+                const countdown = isUnpaid
+                  ? getPaymentCountdownInfo(order.created_at, nowMs)
+                  : null;
 
                 return (
                   <article
                     key={order.order_id}
                     className={`rounded-xl border p-4 transition ${
                       isUnpaid
-                        ? "border-[#D99A4E] bg-[#FCF4E6]/70"
+                        ? countdown?.isExpired
+                          ? "border-[#D67F6E] bg-[#FDF1EE]"
+                          : "border-[#D99A4E] bg-[#FCF4E6]/70"
+                        : isCancelled
+                        ? "border-[#E0B5AE] bg-[#F7E4E1]/50 opacity-85"
                         : "border-[#E6DDD0] bg-[#FAF7F2]"
                     }`}
                   >
@@ -846,19 +895,50 @@ export default function CashierWorkspace({ staffPin, onAuthFailure }) {
                             className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase ${
                               isUnpaid
                                 ? "bg-[#F5DEC0] text-[#8F4A14]"
+                                : isCancelled
+                                ? "bg-[#F7E4E1] text-[#8D2F23]"
                                 : "bg-[#E2EFE5] text-[#23663D]"
                             }`}
                           >
                             {isUnpaid ? (
                               <Clock className="h-3 w-3" />
+                            ) : isCancelled ? (
+                              <XCircle className="h-3 w-3" />
                             ) : (
                               <CheckCircle2 className="h-3 w-3" />
                             )}
-                            <span>{isUnpaid ? "UNPAID" : "LUNAS"}</span>
+                            <span>
+                              {isUnpaid
+                                ? "UNPAID"
+                                : isCancelled
+                                ? "DIBATALKAN"
+                                : "LUNAS"}
+                            </span>
                           </span>
                           <span className="rounded-full border border-[#DDD2C2] bg-[#FFFDF9] px-2 py-0.5 text-[11px] font-medium text-[#5A473C]">
                             {order.payment_method}
                           </span>
+                          {isUnpaid && countdown && (
+                            <span
+                              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold tabular-nums ${
+                                countdown.isExpired
+                                  ? "bg-[#8D2F23] text-white"
+                                  : "border border-[#D99A4E] bg-[#FFFDF9] text-[#8F4A14]"
+                              }`}
+                            >
+                              {countdown.isExpired ? (
+                                <>
+                                  <AlertTriangle className="h-3 w-3" />
+                                  <span>Kedaluwarsa</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Clock className="h-3 w-3" />
+                                  <span>Sisa {countdown.formatted}</span>
+                                </>
+                              )}
+                            </span>
+                          )}
                         </div>
                         <p className="mt-1 text-xs text-[#6E5A4F]">
                           <span className="font-semibold text-[#2C1E16]">
@@ -902,19 +982,41 @@ export default function CashierWorkspace({ staffPin, onAuthFailure }) {
                       )}
 
                       {isUnpaid && (
-                        <button
-                          type="button"
-                          onClick={() => handleConfirmPayment(order.order_id)}
-                          disabled={confirmingId === order.order_id}
-                          className="inline-flex items-center gap-1.5 rounded-full bg-[#2C1E16] px-3.5 py-1.5 text-xs font-semibold text-[#FAF7F2] shadow-2xs transition hover:bg-[#3F2C21] disabled:opacity-60 cursor-pointer"
-                        >
-                          <CheckCircle2 className="h-3.5 w-3.5 text-[#E6B38A]" />
-                          <span>
-                            {confirmingId === order.order_id
-                              ? "Memproses..."
-                              : "ACC Pembayaran Tunai"}
-                          </span>
-                        </button>
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => handleCancelOrder(order.order_id)}
+                            disabled={
+                              cancellingId === order.order_id ||
+                              confirmingId === order.order_id
+                            }
+                            className="inline-flex items-center gap-1.5 rounded-full border border-[#E0B5AE] bg-[#FDF4F2] px-3.5 py-1.5 text-xs font-semibold text-[#8D2F23] transition hover:bg-[#F7E4E1] disabled:opacity-60 cursor-pointer"
+                          >
+                            <XCircle className="h-3.5 w-3.5" />
+                            <span>
+                              {cancellingId === order.order_id
+                                ? "Membatalkan..."
+                                : "Batalkan"}
+                            </span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => handleConfirmPayment(order.order_id)}
+                            disabled={
+                              confirmingId === order.order_id ||
+                              cancellingId === order.order_id
+                            }
+                            className="inline-flex items-center gap-1.5 rounded-full bg-[#2C1E16] px-3.5 py-1.5 text-xs font-semibold text-[#FAF7F2] shadow-2xs transition hover:bg-[#3F2C21] disabled:opacity-60 cursor-pointer"
+                          >
+                            <CheckCircle2 className="h-3.5 w-3.5 text-[#E6B38A]" />
+                            <span>
+                              {confirmingId === order.order_id
+                                ? "Memproses..."
+                                : "ACC Pembayaran Tunai"}
+                            </span>
+                          </button>
+                        </>
                       )}
                     </div>
                   </article>

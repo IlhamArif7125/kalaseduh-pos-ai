@@ -62,7 +62,11 @@ function CustomRevenueTooltip({ active, payload, label }) {
   );
 }
 
-export default function AdminAnalyticsDashboard({ staffPin, onAuthFailure }) {
+export default function AdminAnalyticsDashboard({
+  staffPin,
+  refreshKey = 0,
+  onAuthFailure,
+}) {
   const [analytics, setAnalytics] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -93,7 +97,7 @@ export default function AdminAnalyticsDashboard({ staffPin, onAuthFailure }) {
 
   useEffect(() => {
     loadAnalytics();
-  }, [loadAnalytics]);
+  }, [loadAnalytics, refreshKey]);
 
   const handleRefreshPipeline = async () => {
     setRefreshingPipeline(true);
