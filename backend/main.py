@@ -644,8 +644,22 @@ def create_order(payload: CreateOrderRequest, db: Session = Depends(get_db)) -> 
     return _build_order_out(dict(inserted_order), items_out)
 
 
+def _auto_expire_unpaid_orders(db: Session) -> None:
+    db.execute(
+        text("""
+            UPDATE schema_oltp.orders
+            SET status = 'CANCELLED'
+            WHERE status = 'UNPAID'
+              AND created_at < NOW() - INTERVAL '15 minutes'
+        """)
+    )
+    db.commit()
+
+
 @app.get("/api/orders/{order_code}", response_model=OrderOut)
 def get_order_by_code(order_code: str, db: Session = Depends(get_db)) -> OrderOut:
+    _auto_expire_unpaid_orders(db)
+
     order_row = db.execute(
         text("""
             SELECT order_id, order_code, customer_name, table_note, payment_method, total_amount, amount_paid, change_amount, status, created_at, paid_at
@@ -669,10 +683,12 @@ def get_order_by_code(order_code: str, db: Session = Depends(get_db)) -> OrderOu
 @app.get("/api/staff/orders", response_model=list[OrderOut])
 def list_staff_orders(
     status_filter: Optional[str] = Query(default=None, alias="status"),
-    limit: int = Query(default=100, ge=1, le=500),
+    limit: int = Query(default=200, ge=1, le=500),
     _: str = Depends(require_staff_pin),
     db: Session = Depends(get_db),
 ) -> list[OrderOut]:
+    _auto_expire_unpaid_orders(db)
+
     params: dict = {"limit": limit}
     where_clause = ""
     if status_filter is not None:
@@ -690,7 +706,7 @@ def list_staff_orders(
             SELECT order_id, order_code, customer_name, table_note, payment_method, total_amount, amount_paid, change_amount, status, created_at, paid_at
             FROM schema_oltp.orders
             {where_clause}
-            ORDER BY CASE WHEN status = 'UNPAID' THEN 0 WHEN status = 'PAID' THEN 1 ELSE 2 END, created_at DESC, order_id DESC
+            ORDER BY CASE WHEN status = 'UNPAID' THEN 0 ELSE 1 END, created_at DESC, order_id DESC
             LIMIT :limit
         """),
         params,
@@ -711,7 +727,11 @@ def confirm_order_payment(
     db: Session = Depends(get_db),
 ) -> OrderOut:
     existing = db.execute(
-        text("SELECT order_id, status FROM schema_oltp.orders WHERE order_id = :order_id"),
+        text("""
+            SELECT order_id, status, (created_at < NOW() - INTERVAL '15 minutes') AS is_expired
+            FROM schema_oltp.orders
+            WHERE order_id = :order_id
+        """),
         {"order_id": order_id},
     ).mappings().first()
     if existing is None:
@@ -723,6 +743,16 @@ def confirm_order_payment(
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Pesanan yang sudah dibatalkan tidak dapat dikonfirmasi lunas.",
+        )
+    if existing["status"] == "UNPAID" and bool(existing["is_expired"]):
+        db.execute(
+            text("UPDATE schema_oltp.orders SET status = 'CANCELLED' WHERE order_id = :order_id"),
+            {"order_id": order_id},
+        )
+        db.commit()
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Pesanan telah melewati batas waktu pembayaran 15 menit (kedaluwarsa) dan otomatis dibatalkan.",
         )
 
     updated_order = db.execute(
@@ -749,7 +779,11 @@ def cancel_staff_order(
     db: Session = Depends(get_db),
 ) -> OrderOut:
     existing = db.execute(
-        text("SELECT order_id, status FROM schema_oltp.orders WHERE order_id = :order_id"),
+        text("""
+            SELECT order_id, status, (created_at < NOW() - INTERVAL '15 minutes') AS is_expired
+            FROM schema_oltp.orders
+            WHERE order_id = :order_id
+        """),
         {"order_id": order_id},
     ).mappings().first()
     if existing is None:
@@ -757,10 +791,25 @@ def cancel_staff_order(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Pesanan dengan ID {order_id} tidak ditemukan.",
         )
+    if existing["status"] == "CANCELLED":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Pesanan sudah berstatus dibatalkan.",
+        )
     if existing["status"] != "UNPAID":
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Hanya pesanan berstatus UNPAID yang dapat dibatalkan.",
+        )
+    if bool(existing["is_expired"]):
+        db.execute(
+            text("UPDATE schema_oltp.orders SET status = 'CANCELLED' WHERE order_id = :order_id"),
+            {"order_id": order_id},
+        )
+        db.commit()
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Pesanan sudah kedaluwarsa (> 15 menit) dan otomatis dibatalkan.",
         )
 
     updated_order = db.execute(

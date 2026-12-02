@@ -69,7 +69,7 @@ export default function CashierWorkspace({
     async (silent = false) => {
       if (!silent) setOrdersLoading(true);
       try {
-        const data = await fetchStaffOrders(staffPin, 100);
+        const data = await fetchStaffOrders(staffPin, 200);
         setOrders(Array.isArray(data) ? data : []);
         setOrdersError("");
       } catch (err) {
@@ -246,6 +246,7 @@ export default function CashierWorkspace({
       );
     } catch (err) {
       setOrdersError(err?.message || "Gagal mengonfirmasi pembayaran.");
+      await loadOrders(true);
     } finally {
       setConfirmingId(null);
     }
@@ -260,6 +261,7 @@ export default function CashierWorkspace({
       );
     } catch (err) {
       setOrdersError(err?.message || "Gagal membatalkan pesanan.");
+      await loadOrders(true);
     } finally {
       setCancellingId(null);
     }
@@ -981,7 +983,7 @@ export default function CashierWorkspace({
                         </button>
                       )}
 
-                      {isUnpaid && (
+                      {isUnpaid && !countdown?.isExpired && (
                         <>
                           <button
                             type="button"
@@ -1017,6 +1019,16 @@ export default function CashierWorkspace({
                             </span>
                           </button>
                         </>
+                      )}
+
+                      {isUnpaid && countdown?.isExpired && (
+                        <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E0B5AE] bg-[#F7E4E1] px-3 py-1 text-[11px] font-semibold text-[#8D2F23]">
+                          <AlertTriangle className="h-3.5 w-3.5" />
+                          <span>
+                            Pesanan telah kedaluwarsa (melewati batas waktu 15
+                            menit)
+                          </span>
+                        </span>
                       )}
                     </div>
                   </article>
